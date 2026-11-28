@@ -36,6 +36,7 @@ phpunit.xml.dist
 test-results
 playwright.config.mjs
 .wp-env.json
+.wp-env.override.json
 
 # Linters / static analysis
 phpstan.neon.dist
