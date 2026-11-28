@@ -188,7 +188,7 @@ done
 # excluded them from the initial rsync (a hostile composer plugin could
 # recreate them during install).
 echo "==> Stripping dev-only tooling that may have been recreated post-install"
-rm -rf "$STAGING_DIR/bin" "$STAGING_DIR/vendor-bin" "$STAGING_DIR/composer.lock"
+rm -rf "${STAGING_DIR:?}/bin" "${STAGING_DIR:?}/vendor-bin" "${STAGING_DIR:?}/composer.lock"
 
 # Strauss writes autoload_aliases.php so a developer can still reference the
 # pre-scoping class names locally. Its own documentation says the file must
@@ -196,22 +196,48 @@ rm -rf "$STAGING_DIR/bin" "$STAGING_DIR/vendor-bin" "$STAGING_DIR/composer.lock"
 rm -f "$STAGING_DIR/vendor/composer/autoload_aliases.php"
 
 # ---------------------------------------------------------------------------
-# Sanity check: verify the staging dir does NOT contain anything that
-# .distignore says it shouldn't. A grep-based double-check catches the case
-# where composer install secretly resurrected a file (e.g., a node_modules
-# from a postinstall script).
+# What the ZIP may hold, as an allowlist. .distignore subtracts what it names
+# from the whole working tree, so anything it does not name ships: the E2E
+# workflow once wrote .wp-env.override.json before building, and only Plugin
+# Check, on one matrix row, noticed. Here a new top-level entry fails every
+# build until it is added below on purpose, and a hidden file inside our own
+# trees fails it too. Third-party packages under vendor*/ are left to the
+# checks further down.
 # ---------------------------------------------------------------------------
-echo "==> Sanity-checking staged tree"
-forbidden_paths=("tests" "node_modules" ".github" ".phpunit.cache" "phpstan.neon.dist" "phpunit.xml.dist" "playwright.config.mjs" "package.json" "CLAUDE.md" ".claude" ".cursor")
+echo "==> Checking the staged tree against the allowlist"
+allowed_top_level=(
+    assets
+    composer.json
+    languages
+    LICENSE
+    readme.txt
+    src
+    uninstall.php
+    "$SLUG.php"
+    vendor
+    vendor-prefixed
+)
 violations=0
-for path in "${forbidden_paths[@]}"; do
-    if [[ -e "$STAGING_DIR/$path" ]]; then
-        echo "  FAIL: $STAGING_DIR/$path exists — should be excluded" >&2
+while IFS= read -r -d '' entry; do
+    name="$(basename "$entry")"
+    allowed=false
+    for candidate in "${allowed_top_level[@]}"; do
+        if [[ "$name" == "$candidate" ]]; then
+            allowed=true
+            break
+        fi
+    done
+    if [[ "$allowed" == false ]]; then
+        echo "  FAIL: $name is not on the allowlist" >&2
         violations=$((violations + 1))
     fi
-done
+done < <(find "$STAGING_DIR" -mindepth 1 -maxdepth 1 -print0)
+while IFS= read -r -d '' hidden; do
+    echo "  FAIL: hidden file ${hidden#"$STAGING_DIR"/}" >&2
+    violations=$((violations + 1))
+done < <(find "$STAGING_DIR/src" "$STAGING_DIR/assets" "$STAGING_DIR/languages" -name '.*' -print0)
 if (( violations > 0 )); then
-    echo "error: $violations forbidden artefact(s) made it into the staging dir" >&2
+    echo "error: $violations entr(ies) in the staged tree are not meant to ship" >&2
     exit 1
 fi
 
