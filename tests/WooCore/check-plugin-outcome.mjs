@@ -22,6 +22,8 @@ import { spawnSync } from 'node:child_process';
 
 const PLUGIN_SLUG = 'vcr-am-fiscal-receipts';
 const QUEUE_GROUP = 'vcr';
+/** Every hook the plugin queues; FiscalQueue, RefundQueue, OfferTitleQueue. */
+const QUEUE_HOOKS = ['vcr_fiscalize_order', 'vcr_register_refund', 'vcr_sync_offer_title'];
 const MOCK_LOG_URL = 'http://127.0.0.1:9876/__test/log';
 
 const requireSales = process.argv.includes('--require-sales');
@@ -63,11 +65,21 @@ function countActions(status) {
 
 const problems = [];
 
-// `action-scheduler run --group` refuses a group nothing was ever queued in,
-// which is a real outcome here: a run whose orders never reached a paid
-// status queues nothing. So it runs only when there is something to run.
-if (countActions('pending') > 0) {
-    wp(['action-scheduler', 'run', `--group=${QUEUE_GROUP}`, '--force']);
+// Run by hook, as tests/E2E does, not by `--group`: in the API run the
+// group's pending rows were there in SQL and `action-scheduler run
+// --group=vcr` still answered that the group does not exist. What was
+// pending is printed first, so that run can be read back.
+const pendingBefore = countActions('pending');
+
+if (pendingBefore > 0) {
+    const php = 'global $wpdb;'
+        + ' foreach ($wpdb->get_results($wpdb->prepare('
+        + '"SELECT a.action_id, a.hook, a.args, a.scheduled_date_gmt FROM {$wpdb->prefix}actionscheduler_actions a'
+        + ' JOIN {$wpdb->prefix}actionscheduler_groups g ON g.group_id = a.group_id'
+        + ' WHERE g.slug = %s AND a.status = %s", '
+        + `'${QUEUE_GROUP}', 'pending')) as $row) { echo implode(' ', (array) $row), "\\n"; }`;
+    console.log(`Pending before the drain:\n${wp(['eval', php])}`);
+    wp(['action-scheduler', 'run', `--hooks=${QUEUE_HOOKS.join(',')}`, '--force']);
 }
 
 const failed = countActions('failed');
