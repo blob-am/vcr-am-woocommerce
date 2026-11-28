@@ -98,6 +98,12 @@ RSYNC_EXCLUDES+=("--exclude=/vendor/" "--exclude=/vendor-prefixed/")
 echo "==> Staging source into $STAGING_DIR/ ($(echo "${#RSYNC_EXCLUDES[@]} / 2" | bc) excludes)"
 rsync -a "${RSYNC_EXCLUDES[@]}" ./ "$STAGING_DIR/"
 
+# WooCommerce.com wants a changelog.txt in its own format. It is written from
+# readme.txt's changelog, the only one anybody edits, and the build stops if
+# that changelog cannot be read as dated releases of entries.
+echo "==> Writing changelog.txt from readme.txt"
+php "$REPO_ROOT/bin/changelog-txt.php" readme.txt > "$STAGING_DIR/changelog.txt"
+
 # ---------------------------------------------------------------------------
 # Install production dependencies inside the staging dir.
 #
@@ -207,6 +213,7 @@ rm -f "$STAGING_DIR/vendor/composer/autoload_aliases.php"
 echo "==> Checking the staged tree against the allowlist"
 allowed_top_level=(
     assets
+    changelog.txt
     composer.json
     languages
     LICENSE

@@ -128,7 +128,7 @@ The plugin keeps a journal in a table of its own in your WordPress database (`{p
 
 == Changelog ==
 
-= 0.1.16 =
+= 0.1.16 - 2026-11-28 =
 * Fixed: an order whose receipt failed or needs your attention could not be saved: a changed status or address was lost on **Update**, and the **Fiscalize now** button in its fiscal receipt box did nothing either; **Register refund now** on a refund had the same fault. Both buttons are links now, and the order saves as any other does.
 * Fixed: on WooCommerce 9.4, the Plugins screen and the return from **Connect to VCR.AM** stopped with "Class WC_Settings_Page not found".
 * Fixed: the badge in the **Fiscal** column of the orders list was styled with WooCommerce's order-status class, so tools that read the order status off that list could read the fiscal status instead.
@@ -136,13 +136,13 @@ The plugin keeps a journal in a table of its own in your WordPress database (`{p
 * Changed: no deprecation notices on PHP 8.6.
 * Tested with WooCommerce 11.3: WooCommerce's own end-to-end and REST API tests now run against a store with this plugin active.
 
-= 0.1.15 =
+= 0.1.15 - 2026-11-23 =
 * Changed: the **classifier code for new catalog items** is now picked from a list instead of typed. Type a code or a word from its name, and only codes the tax service accepts are offered. A store had typed "47", which is not a code, and its first order with a new product was refused.
 * New: the setup checklist turns red when the saved classifier code is one the tax service refuses, and names the nearest codes it accepts. A code saved by an earlier version is checked too.
 * New: an order refused because of the classifier code now says which setting to fix, and that **Fiscalize now** registers it without charging the customer again. Until now it said only "Validation failed".
 * Fixed: saving the settings while the cashier or department list could not be loaded no longer clears the cashier or department you had chosen.
 
-= 0.1.14 =
+= 0.1.14 - 2026-11-16 =
 * New: **Report a problem**. From the fiscal receipt box on an order, or from the plugin's row on the Plugins screen, the plugin shows a report of what it knows: versions, settings without the API key, the state of the order and its receipt, and its own journal of what happened. Describe what you saw and press **Send to VCR.AM support**, or copy the report or download it. Nothing is sent until you press the button, and the report holds nothing about your customer. `wp vcr report` does the same from a shell.
 * New: the plugin keeps a journal of its own: which order events it saw, whether it queued a receipt and why not when it did not, how each attempt ended, and each call it made to VCR.AM. It is kept for a year in a table of its own and removed when the plugin is uninstalled.
 * New: an order that is still unpaid in WooCommerce and has no receipt now says why in its fiscal receipt box. The store that prompted this had a bank that charged the customer and a payment gateway that never told WooCommerce; the plugin was never asked for a receipt, and nothing on the screen said so.
@@ -150,16 +150,16 @@ The plugin keeps a journal in a table of its own in your WordPress database (`{p
 * Fixed: refunds are shown on an order the plugin never registered a sale for.
 * Fixed: `wp vcr status` no longer prints a login and password embedded in the base URL.
 
-= 0.1.13 =
+= 0.1.13 - 2026-10-13 =
 * New: WordPress tells you when a newer version of this plugin is out, the way it does for every other plugin — a notice on the Plugins screen, the changelog behind a link, and an Update button. The plugin is installed from a file rather than from the WordPress directory, so until now nothing told a store a release had happened: the store that prompted this was six versions behind and had no way to know.
 * Automatic installation stays off unless you turn it on, under **Automatic updates** on the plugin's row. A plugin that files receipts to the tax service should not replace itself on a store without being asked.
 
-= 0.1.12 =
+= 0.1.12 - 2026-10-01 =
 * Fixed: a variation whose own **Name on the fiscal receipt** box is empty now uses the one set on the parent product. A variation's name is the product name plus its attributes, so it is the longest name in a catalog and the likeliest to pass 50 characters — and shortening the parent, which is the obvious thing to try, used to change nothing. Its box now shows the inherited name as a placeholder.
 * New: editing **Name on the fiscal receipt** renames the catalog item it was filed under, so the next receipt prints the new name. Previously the name a product was first fiscalised with was the name it kept, and the only way to change it was to rename the item in VCR. Receipts already issued are untouched. A title you have translated in VCR is left alone.
 * Fixed: when a name is too long or carries a character a receipt line cannot hold, the message now names the screen the box is actually on. It used to say "the product's VCR panel", which does not exist.
 
-= 0.1.11 =
+= 0.1.11 - 2026-09-30 =
 * New: a product your register has never seen is added to its catalog automatically, as its first receipt is filed. Set one classifier code under **WooCommerce → Settings → VCR** and that is the whole of it. Until now every product had to be entered in VCR by hand first, and an order for anything else was held for manual review after the customer had already paid.
 * New: a product no longer needs a SKU. Each one is identified by its WordPress id, which is never reused — so a SKU you rename, or free up by deleting a product, cannot end up naming the wrong goods on a receipt. A SKU you already use in VCR still wins: if your register has an offer under it, that offer is used, with whatever classifier code you gave it.
 * New: **Name on the fiscal receipt**, on each product and each variation. A receipt line holds 50 characters and a product name written for a category page often does not fit. The plugin will not shorten one for you — that line is what the buyer reads to recognise what they bought — so this is where you say what it should read instead.
@@ -168,24 +168,24 @@ The plugin keeps a journal in a table of its own in your WordPress database (`{p
 * `wp vcr check-catalog` no longer reports a failure over products the plugin will create itself. It still lists them, and says that is what will happen.
 * Changed: a product whose only catalog item you archived in VCR is no longer filed under it. Archiving an item means you stopped selling it, and until now the receipt went out under it anyway. With a classifier code set, such a product simply gets a new catalog item; without one, the order is held and the checklist says which item to restore.
 
-= 0.1.10 =
+= 0.1.10 - 2026-09-30 =
 * Fixed: if connecting fails, the notice now says why. VCR.AM will not accept a shop whose WordPress admin is served over plain http, and that was the most likely way for the Connect button to fail — but all you were told was "check the error log", which sent you looking for a network problem you did not have. The reason VCR.AM gives is now printed with the error.
 * Fixed: the settings screen now warns when the saved department override belongs to a register this store is no longer connected to. It already warned about a stale cashier; the department is the more expensive one to get wrong, because it decides the tax regime printed on the receipt. Connecting to a different register is exactly how this happens.
 * Fixed: a "Connected" message could be made to appear on any admin screen by handing an administrator a crafted link, on a store that had never been connected. The message is now only shown where the connection actually finishes.
 * Security: secrets no longer travel inside error reports. When a request to VCR.AM failed, the request it carried into your error log or monitoring tool still held the body — which for a connection attempt meant the one-time code and its verifier, and for creating a cashier meant the PIN.
 
-= 0.1.9 =
+= 0.1.9 - 2026-09-30 =
 * New: a **Connect to VCR.AM** button on the settings screen. Press it, sign in, choose which cash register this store files to, and you are connected — there is no key to find, copy or paste. Pasting a key still works for anyone who prefers it or already has one.
 * Connecting again replaces the stored key, which is how you move a store to a different register or recover from a key that stopped working. The button says so before you press it.
 * If the connection is not approved, or anything fails along the way, the key you already had is left exactly as it was — a store that is filing receipts keeps filing them.
 
-= 0.1.8 =
+= 0.1.8 - 2026-09-29 =
 * New: `wp vcr check-catalog` lists the products this store cannot put on a receipt yet, before an order arrives instead of after one is stuck. It separates a product with no SKU, a SKU with no offer in your VCR catalog, and a SKU whose offer has been archived, because each needs a different fix. It exits with an error code when it finds something, so a host can run it on a schedule.
 * An unexplained failure no longer retries for two and a half hours. A problem the plugin recognises — the tax service down, a network timeout — still gets the full six attempts over that window, because those do come back. A failure it cannot classify now gets one retry and then stops, because a bug does not fix itself on the sixth attempt and until it stopped, the order sat unfiscalised with nobody told.
 * Requests now say which plugin and which platform sent them. Support could previously see only that "some version" of the plugin called; a stuck receipt can now be traced to a plugin, WordPress, WooCommerce and PHP version without asking you for any of them.
 * The empty-cashier notice no longer says only the register's owner can add the first cashier. Accountant and developer accounts have been able to do it since the last release, and for a one-person shop simply opening the register's desk once is enough.
 
-= 0.1.7 =
+= 0.1.7 - 2026-09-29 =
 * The VCR settings screen now opens with a checklist of what is and is not ready, instead of a form you have to already understand. It names the register your API key belongs to — the business, the TIN, the register number — and says plainly whether receipts from it are real or test.
 * When the cashier list comes up empty, the screen says why. Previously it said "check your API key permissions" for every possible cause, including the most common one: a working key on a register that simply has no cashier yet. It now tells apart an unreachable server, a rejected key, a register that never finished activation with the tax service, and a register with nothing on it — each with the one next step that applies.
 * The "Test mode" checkbox is gone. It wrote a setting nothing in the plugin ever read, so ticking it changed nothing while suggesting your receipts had become test receipts. Whether a register is a sandbox is the register's own property, and the checklist reports it.
@@ -194,7 +194,7 @@ The plugin keeps a journal in a table of its own in your WordPress database (`{p
 * "Test connection" now answers with which register answered, whether it is a sandbox, and how many cashiers it has, instead of just a count.
 * WooCommerce > Status and `wp vcr status` report the register they are actually talking to, in place of the old "Test mode" line.
 
-= 0.1.6 =
+= 0.1.6 - 2026-09-29 =
 * Fixes a critical error that hit the moment you saved your API key, on hosting where PHP is built without the libsodium extension. WordPress substitutes its own pure-PHP version of libsodium on those servers, and the plugin was calling the one function that version refuses to perform. The key was stored, but the VCR settings tab and WooCommerce > Status stayed broken on every later visit. Nothing needs re-entering after the update — the stored key is intact and readable again.
 * That bug was one of a family, so the rest of the family went with it. The settings screen is shared with every other plugin on your store, and a neighbour that misbehaves can no longer take the page down through us: the VCR tab, the receipt link in customer emails, and the connection test all survive arguments they did not expect.
 * Your Base URL is no longer cleared by a save that did not include that field. Stores on a staging or self-hosted VCR endpoint were the ones at risk.
@@ -202,31 +202,31 @@ The plugin keeps a journal in a table of its own in your WordPress database (`{p
 * WooCommerce > Status gained two lines support asks for first: which libsodium this server has, and whether the server can make outbound HTTPS calls at all. A store that cannot reach VCR used to look like an API key problem.
 * Installing the wrong download now says so. GitHub's "Download ZIP" button gives you the source code, which cannot run as a plugin; the notice now names the release file to download instead of asking for Composer.
 
-= 0.1.5 =
+= 0.1.5 - 2026-09-27 =
 * Duplicate receipts: every sale and every refund now goes out with an idempotency key tied to that order. If a request times out or the plugin retries for any other reason, VCR answers with the receipt from the first attempt instead of registering a second one. A fiscal receipt cannot be deleted once issued, only refunded, which is why this is the headline.
 * Where that key tells VCR the same order is already being registered right now, the plugin waits and tries again shortly, and then picks up the first attempt's receipt. It does not treat it as a failure needing your attention.
 * If an order changes between a failed attempt and a retry, the order note now explains that and points at the "Fiscalize now" button, rather than quoting an API message written for developers.
 * The bundled VCR library no longer ships its own test suite and lint config inside the plugin: 55 files, 53 KB. Net of everything above, this release is about 49 KB smaller than 0.1.4.
 
-= 0.1.4 =
+= 0.1.4 - 2026-09-26 =
 * Security: the HTTP library the plugin bundles to talk to VCR (Guzzle) was a year out of date. The copy inside 0.1.3 and every earlier release carried thirteen published advisories, one of them rated high, in how it canonicalises hosts and handles redirects. This release ships the fixed version. Anyone on 0.1.3 or earlier should update.
 * Tested against WordPress 7.1 and WooCommerce 11.1, on both of WooCommerce's order storage modes.
 * The release build now refuses to publish if any bundled library has a known advisory against it, which is what should have caught the above before it shipped.
 
-= 0.1.3 =
+= 0.1.3 - 2026-09-26 =
 * Fixed: the plugin published a set of shared PHP interfaces (the PSR logging and HTTP contracts) into the global namespace instead of keeping them to itself. Nothing in this plugin misbehaved because of it, but on a site where another plugin needs a different version of those same interfaces, whichever loaded first won and the other one could fatal-error. Everything the plugin bundles is now namespaced to the plugin, so it cannot affect a neighbour. Anyone on 0.1.2 or earlier should update.
 * The automated suite now installs the finished ZIP and drives it against both of WooCommerce's order storage modes, including cash on delivery, so the two defects fixed in 0.1.1 and 0.1.2 cannot return unnoticed.
 
-= 0.1.2 =
+= 0.1.2 - 2026-09-25 =
 * Fixed: refunding a foreign-currency order never worked. The plugin looked the exchange rate up itself and called a Central Bank of Armenia method that does not exist, so every non-AMD refund was held for manual registration. The rate now comes from VCR - the same service that already converted the sale - so one rule governs both halves of the transaction and a refund cannot drift from the receipt it reverses.
 * Your store no longer needs to reach api.cba.am. Refunds talk only to VCR, which the plugin contacts anyway.
 
-= 0.1.1 =
+= 0.1.1 - 2026-09-25 =
 * Fixed: 0.1.0 could not contact the fiscalization service at all. The release ZIP was built with an autoloader that omitted the PSR HTTP contracts, so every sale failed with "Interface Psr\Http\Client\ClientInterface not found". Anyone on 0.1.0 must update.
 * An order whose total was reduced by a negative fee line - how cart discount, loyalty and gift-card extensions apply a discount - is now held for manual registration instead of being reported for more money than the customer paid.
 * The build now installs the finished ZIP and makes a request with it before it can be published.
 
-= 0.1.0 =
+= 0.1.0 - 2026-09-25 =
 * First public release.
 * Fiscalizes paid WooCommerce orders through the VCR.AM gateway to the State Revenue Committee, asynchronously via Action Scheduler with automatic retries.
 * Cash on delivery: choose whether the receipt is issued when the order is placed or when you mark it Completed.

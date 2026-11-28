@@ -15,6 +15,8 @@ declare(strict_types=1);
  * WC tested up to:   11.3
  * Author:            Blob Solutions
  * Author URI:        https://blob.am
+ * Developer:         Blob Solutions
+ * Developer URI:     https://blob.am
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       vcr-am-fiscal-receipts
