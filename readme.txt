@@ -4,7 +4,7 @@ Tags: woocommerce, armenia, fiscal, receipts, ehdm
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 0.1.15
+Stable tag: 0.1.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,14 @@ The plugin keeps a journal in a table of its own in your WordPress database (`{p
 * Fiscal records issued to the SRC are subject to the statutory retention period in Armenian Tax Code Article 56 (typically 5 years). The plugin's GDPR Personal Data Eraser will retain these records on legal-obligation grounds (GDPR Article 17(3)(b)) and emit an explanatory message to the data-protection officer reviewing the request.
 
 == Changelog ==
+
+= 0.1.16 =
+* Fixed: an order whose receipt failed or needs your attention could not be saved: a changed status or address was lost on **Update**, and the **Fiscalize now** button in its fiscal receipt box did nothing either; **Register refund now** on a refund had the same fault. Both buttons are links now, and the order saves as any other does.
+* Fixed: on WooCommerce 9.4, the Plugins screen and the return from **Connect to VCR.AM** stopped with "Class WC_Settings_Page not found".
+* Fixed: the badge in the **Fiscal** column of the orders list was styled with WooCommerce's order-status class, so tools that read the order status off that list could read the fiscal status instead.
+* Changed: the note under **Name on the fiscal receipt** on a product is shown under the field rather than behind a question-mark tip.
+* Changed: no deprecation notices on PHP 8.6.
+* Tested with WooCommerce 11.3: WooCommerce's own end-to-end and REST API tests now run against a store with this plugin active.
 
 = 0.1.15 =
 * Changed: the **classifier code for new catalog items** is now picked from a list instead of typed. Type a code or a word from its name, and only codes the tax service accepts are offered. A store had typed "47", which is not a code, and its first order with a new product was refused.

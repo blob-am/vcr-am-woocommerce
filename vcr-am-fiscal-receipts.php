@@ -7,12 +7,12 @@ declare(strict_types=1);
  * Plugin URI:        https://vcr.am
  * Update URI:        https://vcr.am/plugins/vcr-am-fiscal-receipts
  * Description:       Issue Armenian fiscal receipts (eHDM) to the State Revenue Committee directly from WooCommerce orders. Multi-currency + refunds.
- * Version:           0.1.15
+ * Version:           0.1.16
  * Requires at least: 6.7
  * Requires PHP:      8.3
  * Requires Plugins:  woocommerce
  * WC requires at least: 9.4
- * WC tested up to:   11.1
+ * WC tested up to:   11.3
  * Author:            Blob Solutions
  * Author URI:        https://blob.am
  * License:           GPL-2.0-or-later
@@ -34,7 +34,7 @@ if (defined(__NAMESPACE__ . '\\PLUGIN_FILE')) {
 }
 
 const PLUGIN_FILE    = __FILE__;
-const PLUGIN_VERSION = '0.1.15';
+const PLUGIN_VERSION = '0.1.16';
 
 // Both autoloaders are required for runtime. `vendor-prefixed/` carries
 // every production dependency (SDK + Guzzle + php-http/* + the PSR
