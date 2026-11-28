@@ -104,8 +104,20 @@ jobs:
 
       - name: Start the test site
         working-directory: plugins/woocommerce
-        timeout-minutes: 15
-        run: pnpm env:e2e
+        timeout-minutes: 20
+        # Retried as WooCommerce's own CI does: the start downloads
+        # WordPress, Docker images and Composer packages, and a network blip
+        # in any of them (ETIMEDOUT fetching WordPress, seen here) fails it.
+        run: |
+          for attempt in 1 2 3; do
+            if pnpm env:e2e; then
+              exit 0
+            fi
+            echo "::warning::wp-env start failed (attempt $attempt of 3)"
+            sudo chown -R "$(id -u):$(id -g)" "${WP_ENV_HOME:-$HOME/wp-env}" 2>/dev/null || true
+            sleep $((attempt * 15))
+          done
+          exit 1
 
       - name: Activate and connect the plugin
         if: matrix.plugin == 'vcr'
@@ -126,7 +138,14 @@ jobs:
             pnpm test:e2e:with-env default --project=api
           else
             mapfile -t specs < <(grep -v -e '^#' -e '^$' "$SPEC_LIST")
-            pnpm test:e2e:with-env default --project=core-parallel --project=core-serial "${specs[@]}"
+            # One project after the other, as WooCommerce's CI runs them
+            # (test:e2e:core-serial, test:e2e:core-parallel). core-serial
+            # holds the specs that flip site-wide settings, and run beside
+            # core-parallel it turned taxes off under the checkout specs.
+            status=0
+            pnpm test:e2e:with-env default --project=core-serial "${specs[@]}" || status=$?
+            pnpm test:e2e:with-env default --project=core-parallel "${specs[@]}" || status=$?
+            exit "$status"
           fi
 
       - name: Check what the plugin did during the run

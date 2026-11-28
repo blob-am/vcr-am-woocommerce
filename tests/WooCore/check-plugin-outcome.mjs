@@ -39,8 +39,19 @@ function wp(args) {
     return result.stdout.trim();
 }
 
+/**
+ * Counted in SQL against the group's own row, which answers one way only.
+ * Through as_get_scheduled_actions() the API run reported pending actions
+ * in this group while `action-scheduler run --group` said the group did not
+ * exist; why the two disagreed was not worked out.
+ */
 function countActions(status) {
-    const php = `echo count(as_get_scheduled_actions(['group' => '${QUEUE_GROUP}', 'status' => '${status}', 'per_page' => -1], 'ids'));`;
+    const php = 'global $wpdb;'
+        + ' echo (int) $wpdb->get_var($wpdb->prepare('
+        + '"SELECT COUNT(*) FROM {$wpdb->prefix}actionscheduler_actions a'
+        + ' JOIN {$wpdb->prefix}actionscheduler_groups g ON g.group_id = a.group_id'
+        + ' WHERE g.slug = %s AND a.status = %s", '
+        + `'${QUEUE_GROUP}', '${status}'));`;
     const answer = wp(['eval', php]);
 
     if (! /^\d+$/.test(answer)) {

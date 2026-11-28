@@ -28,6 +28,12 @@ $options = [
     'vcr_default_cashier_id' => '1',
     'vcr_shipping_sku' => 'shipping',
     'vcr_fee_sku' => 'fee',
+    // WooCommerce's tests create their own products, none of them in the
+    // mock register's catalog. Without a code to create them with, the
+    // plugin parks every such order for the merchant ("Needs your
+    // attention"), which is right for a store and files nothing in a test.
+    'vcr_catalog_classifier_code' => '56.10',
+    'vcr_catalog_department_id' => '1',
 ];
 
 foreach ($options as $option => $value) {
