@@ -1,11 +1,10 @@
 <?php
 
-declare(strict_types=1);
-
 /**
  * Connects the plugin to the mock VCR before WooCommerce's own suites run.
  *
- * Run once with `wp eval-file`, after activation. An unconnected plugin
+ * Run once with `wp eval-file`, after activation. No strict_types
+ * declaration: eval-file runs the file through eval(), where one is fatal. An unconnected plugin
  * files nothing, so without this the run would only prove that the plugin
  * loads; connected, every order WooCommerce's tests pay for goes through
  * the queue and out to the mock.
