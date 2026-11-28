@@ -1,0 +1,171 @@
+name: WooCommerce core suites
+
+# WooCommerce's own E2E and REST API tests, run against a store with this
+# plugin active: the two suites WooCommerce's QIT runs for Marketplace
+# extensions ("Woo E2E", "Woo API"). QIT itself only runs them for a
+# connected partner account, so this runs them from WooCommerce's
+# repository directly, with its own environment, setup and Playwright
+# config.
+#
+# Every suite runs twice, on identical sites: once with WooCommerce alone
+# and once with the plugin connected to the mock VCR. A test that fails
+# in both is WooCommerce's or the environment's; one that fails only with
+# the plugin is ours. tests/WooCore/check-plugin-outcome.mjs then checks
+# that the plugin did its job during the run, not just stayed out of the
+# way.
+#
+# Too slow for every pull request; it runs on main, weekly (WooCommerce
+# releases move under a plugin that does not), and by hand.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The WooCommerce release whose tests run and whose ZIP the site runs.
+  # Its tests target its own behaviour, so the two move together. Keep it
+  # at the release `WC tested up to` names or the one after it.
+  WOOCOMMERCE_RELEASE: '11.3.1'
+
+jobs:
+  suite:
+    name: Woo ${{ matrix.suite }} (${{ matrix.plugin == 'vcr' && 'with the plugin' || 'WooCommerce alone' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [e2e, api]
+        plugin: [bare, vcr]
+
+    steps:
+      # WooCommerce at the workspace root, where its composite action and
+      # scripts expect to find themselves; this repository beside it.
+      - name: Check out WooCommerce ${{ env.WOOCOMMERCE_RELEASE }}
+        uses: actions/checkout@v4
+        with:
+          repository: woocommerce/woocommerce
+          ref: ${{ env.WOOCOMMERCE_RELEASE }}
+          persist-credentials: false
+
+      - name: Check out the plugin
+        uses: actions/checkout@v4
+        with:
+          path: vcr-plugin
+          persist-credentials: false
+
+      - name: Install WooCommerce's test tooling
+        uses: ./.github/actions/setup-woocommerce-monorepo
+        with:
+          install: '@woocommerce/plugin-woocommerce...'
+          php-version: '8.3'
+          pull-package-deps: '@woocommerce/plugin-woocommerce'
+          pull-playwright-cache: true
+
+      - name: Build the plugin ZIP
+        if: matrix.plugin == 'vcr'
+        working-directory: vcr-plugin
+        run: |
+          composer install --prefer-dist --no-interaction --no-progress
+          npm run build:e2e-plugin
+
+      - name: Run the WooCommerce release, not its source
+        env:
+          RELEASE_TAG: ${{ env.WOOCOMMERCE_RELEASE }}
+          ARTIFACT_NAME: woocommerce.zip
+          WP_ENV_CONFIG_PATH: ${{ github.workspace }}/plugins/woocommerce
+        run: node .github/workflows/scripts/override-wp-env-plugins.js
+
+      - name: Add the plugin to the environment
+        run: node vcr-plugin/tests/WooCore/prepare-wp-env.mjs plugins/woocommerce ${{ matrix.plugin }}
+
+      - name: Start the mock VCR
+        if: matrix.plugin == 'vcr'
+        run: |
+          node vcr-plugin/tests/E2E/mock-vcr-server.mjs > mock-vcr.log 2>&1 &
+          for i in {1..30}; do
+            if curl -sf --max-time 2 http://127.0.0.1:9876/__test/log -o /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat mock-vcr.log
+          exit 1
+
+      - name: Start the test site
+        working-directory: plugins/woocommerce
+        timeout-minutes: 20
+        # Retried as WooCommerce's own CI does: the start downloads
+        # WordPress, Docker images and Composer packages, and a network blip
+        # in any of them (ETIMEDOUT fetching WordPress, seen here) fails it.
+        run: |
+          for attempt in 1 2 3; do
+            if pnpm env:e2e; then
+              exit 0
+            fi
+            echo "::warning::wp-env start failed (attempt $attempt of 3)"
+            sudo chown -R "$(id -u):$(id -g)" "${WP_ENV_HOME:-$HOME/wp-env}" 2>/dev/null || true
+            sleep $((attempt * 15))
+          done
+          exit 1
+
+      - name: Activate and connect the plugin
+        if: matrix.plugin == 'vcr'
+        working-directory: plugins/woocommerce
+        run: |
+          pnpm wp-env:e2e run cli -- wp plugin activate vcr-am-fiscal-receipts
+          pnpm wp-env:e2e run cli -- wp eval-file wp-content/vcr-woo-core/scripts/configure-plugin.php
+          pnpm wp-env:e2e run cli -- wp plugin list --status=active
+
+      - name: Run the ${{ matrix.suite }} suite
+        working-directory: plugins/woocommerce
+        timeout-minutes: 40
+        env:
+          SUITE: ${{ matrix.suite }}
+          SPEC_LIST: ${{ github.workspace }}/vcr-plugin/tests/WooCore/e2e-specs.txt
+        run: |
+          if [[ "$SUITE" == 'api' ]]; then
+            pnpm test:e2e:with-env default --project=api
+          else
+            mapfile -t specs < <(grep -v -e '^#' -e '^$' "$SPEC_LIST")
+            # One project after the other, as WooCommerce's CI runs them
+            # (test:e2e:core-serial, test:e2e:core-parallel). core-serial
+            # holds the specs that flip site-wide settings, and run beside
+            # core-parallel it turned taxes off under the checkout specs.
+            status=0
+            pnpm test:e2e:with-env default --project=core-serial "${specs[@]}" || status=$?
+            pnpm test:e2e:with-env default --project=core-parallel "${specs[@]}" || status=$?
+            exit "$status"
+          fi
+
+      - name: Check what the plugin did during the run
+        if: ${{ !cancelled() && matrix.plugin == 'vcr' }}
+        working-directory: plugins/woocommerce
+        run: node ../../vcr-plugin/tests/WooCore/check-plugin-outcome.mjs ${{ matrix.suite == 'e2e' && '--require-sales' || '' }}
+
+      - name: Capture wp-env logs on failure
+        if: failure()
+        working-directory: plugins/woocommerce
+        timeout-minutes: 2
+        run: pnpm wp-env:e2e logs all --watch=false || true
+
+      - name: Upload test results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: woo-${{ matrix.suite }}-${{ matrix.plugin }}
+          path: |
+            plugins/woocommerce/tests/e2e/test-results/
+            mock-vcr.log
+          retention-days: 7
+          if-no-files-found: ignore

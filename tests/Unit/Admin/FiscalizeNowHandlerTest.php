@@ -31,11 +31,11 @@ beforeEach(function (): void {
         throw new RuntimeException('wp_die:' . $code . ':' . (is_string($msg) ? $msg : ''));
     });
 
-    $_POST = [];
+    $_GET = [];
 });
 
 afterEach(function (): void {
-    $_POST = [];
+    $_GET = [];
 });
 
 /**
@@ -72,13 +72,13 @@ it('redirects with invalid_order notice when order_id is missing or non-numeric'
     expect(fn () => $handler->handle())
         ->toThrow(RuntimeException::class, 'fiscalize_invalid_order');
 
-    $_POST['order_id'] = 'not-a-number';
+    $_GET['order_id'] = 'not-a-number';
     expect(fn () => $handler->handle())
         ->toThrow(RuntimeException::class, 'fiscalize_invalid_order');
 });
 
 it('redirects with invalid_order when wc_get_order returns nothing', function (): void {
-    $_POST['order_id'] = '999';
+    $_GET['order_id'] = '999';
     Functions\when('wc_get_order')->justReturn(null);
 
     [$handler] = makeHandler();
@@ -88,7 +88,7 @@ it('redirects with invalid_order when wc_get_order returns nothing', function ()
 });
 
 it('redirects with skipped_success when the order is already Success', function (): void {
-    $_POST['order_id'] = '123';
+    $_GET['order_id'] = '123';
 
     $order = Mockery::mock(WC_Order::class);
     $order->allows('get_edit_order_url')->andReturn('https://example.test/wp-admin/post.php?post=123');
@@ -104,7 +104,7 @@ it('redirects with skipped_success when the order is already Success', function 
 });
 
 it('redirects with skipped_state for a Pending order (queue still owns it)', function (): void {
-    $_POST['order_id'] = '123';
+    $_GET['order_id'] = '123';
 
     $order = Mockery::mock(WC_Order::class);
     $order->allows('get_edit_order_url')->andReturn('https://example.test/wp-admin/post.php?post=123');
@@ -120,7 +120,7 @@ it('redirects with skipped_state for a Pending order (queue still owns it)', fun
 });
 
 it('redirects with skipped_state when the order has no fiscal meta yet', function (): void {
-    $_POST['order_id'] = '123';
+    $_GET['order_id'] = '123';
 
     $order = Mockery::mock(WC_Order::class);
     $order->allows('get_edit_order_url')->andReturn('https://example.test/wp-admin/post.php?post=123');
@@ -135,7 +135,7 @@ it('redirects with skipped_state when the order has no fiscal meta yet', functio
 });
 
 it('resets meta and re-enqueues a Failed order, then redirects with success notice', function (): void {
-    $_POST['order_id'] = '123';
+    $_GET['order_id'] = '123';
 
     $order = Mockery::mock(WC_Order::class);
     $order->allows('get_edit_order_url')->andReturn('https://example.test/wp-admin/post.php?post=123');
@@ -151,7 +151,7 @@ it('resets meta and re-enqueues a Failed order, then redirects with success noti
 });
 
 it('resets meta and re-enqueues a ManualRequired order', function (): void {
-    $_POST['order_id'] = '123';
+    $_GET['order_id'] = '123';
 
     $order = Mockery::mock(WC_Order::class);
     $order->allows('get_edit_order_url')->andReturn('https://example.test/wp-admin/post.php?post=123');
@@ -167,7 +167,7 @@ it('resets meta and re-enqueues a ManualRequired order', function (): void {
 });
 
 it('verifies the per-order nonce (passes through check_admin_referer)', function (): void {
-    $_POST['order_id'] = '123';
+    $_GET['order_id'] = '123';
 
     $captured = null;
     Functions\when('check_admin_referer')->alias(function (string $action) use (&$captured): int {
@@ -191,7 +191,7 @@ it('verifies the per-order nonce (passes through check_admin_referer)', function
 });
 
 it('appends the OrderMetaBox notice query param to the redirect URL', function (): void {
-    $_POST['order_id'] = '123';
+    $_GET['order_id'] = '123';
 
     $order = Mockery::mock(WC_Order::class);
     $order->allows('get_edit_order_url')->andReturn('https://example.test/wp-admin/post.php?post=123');

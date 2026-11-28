@@ -139,11 +139,19 @@ class OrdersListColumn
     }
 
     /**
-     * Renders a colour-coded chip mirroring WC's order-status badge
-     * style (`mark` element with a status-* class). Reuses WC's CSS
-     * so the chip blends visually with the native Status column right
-     * next to it.
+     * The badge's shape, copied from WooCommerce's `.order-status` rule in
+     * admin.scss so the chip reads like the Status column beside it.
+     *
+     * Copied rather than borrowed by putting `order-status` on the element:
+     * that class is how WooCommerce's own code and tests find order status
+     * badges, and its "filter by status" test counted these chips as order
+     * statuses that did not match the filter.
      */
+    private const BADGE_STYLE = 'display:inline-flex;line-height:2.5em;border-radius:4px;'
+        . 'border-bottom:1px solid rgba(0,0,0,0.05);margin:-0.25em 0;white-space:nowrap;max-width:100%';
+
+    private const BADGE_LABEL_STYLE = 'margin:0 1em;overflow:hidden;text-overflow:ellipsis';
+
     private function renderBadge(WC_Order $order): void
     {
         $status = $this->meta->status($order);
@@ -153,18 +161,19 @@ class OrdersListColumn
             // the column doesn't have an empty cell (which reads as
             // "data missing" rather than "no fiscal action").
             // Em dash is purely decorative; not a translatable string.
-            echo '<mark class="order-status" style="background:#e0e0e0;color:#555">'
-                . '<span>—</span></mark>';
-
-            return;
+            $label = '—';
+            $color = '#555';
+            $background = '#e0e0e0';
+        } else {
+            [$label, $color, $background] = self::badgeColors($status);
         }
 
-        [$label, $color, $background] = self::badgeColors($status);
-
         printf(
-            '<mark class="order-status" style="background:%s;color:%s"><span>%s</span></mark>',
+            '<mark class="vcr-fiscal-status" style="%s;background:%s;color:%s"><span style="%s">%s</span></mark>',
+            esc_attr(self::BADGE_STYLE),
             esc_attr($background),
             esc_attr($color),
+            esc_attr(self::BADGE_LABEL_STYLE),
             esc_html($label),
         );
     }

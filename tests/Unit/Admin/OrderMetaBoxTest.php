@@ -12,11 +12,7 @@ use Brain\Monkey\Functions;
 beforeEach(function (): void {
     Functions\when('admin_url')->alias(fn (string $path = '') => 'https://example.test/wp-admin/' . $path);
     Functions\when('add_query_arg')->alias(fn (array $args, string $url) => $url . '?' . http_build_query($args));
-    Functions\when('wp_nonce_field')->alias(function (string $action): string {
-        echo '<input type="hidden" name="_wpnonce" value="nonce-' . $action . '">';
-
-        return '';
-    });
+    Functions\when('wp_nonce_url')->alias(fn (string $url, string $action) => $url . '&_wpnonce=nonce-' . $action);
     Functions\when('sanitize_text_field')->returnArg();
 
     $_GET = [];
@@ -232,9 +228,12 @@ it('renders failed status with the Fiscalize-now button', function (): void {
         ->toContain('Failed')
         ->toContain('Gave up after 6 attempts')
         ->toContain('Fiscalize now')
-        ->toContain('vcr_fiscalize_now')      // the form action name
-        ->toContain('value="123"')            // the order id hidden field
-        ->toContain('vcr-fiscalize-now_123'); // per-order nonce
+        ->toContain('action=vcr_fiscalize_now')
+        ->toContain('order_id=123')
+        ->toContain('_wpnonce=nonce-vcr-fiscalize-now_123') // per-order nonce
+        // The box renders inside WooCommerce's order form, and a nested form
+        // broke saving the order. See OrderMetaBox::renderFiscalizeNowButton().
+        ->not->toContain('<form');
 });
 
 it('renders manual_required with the Fiscalize-now button', function (): void {

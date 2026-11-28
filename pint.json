@@ -18,6 +18,7 @@
         "vendor",
         "vendor-prefixed",
         "tests/E2E/scripts",
+        "tests/WooCore/scripts",
         "playground"
     ]
 }

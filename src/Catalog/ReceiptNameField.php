@@ -59,7 +59,13 @@ final class ReceiptNameField
             'value' => $this->stored($postId),
             'label' => __('Name on the fiscal receipt', 'vcr-am-fiscal-receipts'),
             'description' => $this->description(),
-            'desc_tip' => true,
+            // Printed under the box, not hidden in a help tip: the paragraph
+            // is the whole point of the field, and a tip puts all of it into
+            // an aria-label, where "...print the product name..." made the
+            // tip a second element labelled "Product name" for anything that
+            // looks the title box up by its label, WooCommerce's own tests
+            // and assistive technology both.
+            'desc_tip' => false,
             'custom_attributes' => ['maxlength' => (string) ReceiptName::MAX_LENGTH],
         ]);
     }
@@ -104,7 +110,8 @@ final class ReceiptNameField
             'value' => $this->stored($variationId),
             'label' => __('Name on the fiscal receipt', 'vcr-am-fiscal-receipts'),
             'description' => $this->variationDescription($inherited),
-            'desc_tip' => true,
+            // Under the box for the reason given in renderForProduct().
+            'desc_tip' => false,
             'placeholder' => $inherited ?? '',
             'wrapper_class' => 'form-row form-row-full',
             'custom_attributes' => ['maxlength' => (string) ReceiptName::MAX_LENGTH],

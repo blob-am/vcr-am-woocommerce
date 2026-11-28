@@ -204,7 +204,7 @@ class OrderMetaBox
             $this->renderErrorBlock($lastError);
         }
 
-        $this->renderFiscalizeNowForm($order);
+        $this->renderFiscalizeNowButton($order);
     }
 
     private function renderManualRequired(WC_Order $order): void
@@ -217,22 +217,35 @@ class OrderMetaBox
             $this->renderErrorBlock($lastError);
         }
 
-        $this->renderFiscalizeNowForm($order);
+        $this->renderFiscalizeNowButton($order);
     }
 
-    private function renderFiscalizeNowForm(WC_Order $order): void
+    /**
+     * A nonce'd link, not a form: this box renders inside WooCommerce's own
+     * order form, and a form cannot nest. The browser drops the inner
+     * `<form>` tag, the inner `</form>` closes WooCommerce's form, and the
+     * hidden `action` and `_wpnonce` fields join the order's. Shipped that
+     * way, an order in this state could not be saved at all -- status,
+     * addresses, nothing -- and the button itself never reached its handler.
+     * A link is how WordPress and WooCommerce do a one-click action on a
+     * single record too (Trash, the orders list's Complete).
+     */
+    private function renderFiscalizeNowButton(WC_Order $order): void
     {
         $orderId = $order->get_id();
-        $action = FiscalizeNowHandler::ACTION;
-        $nonceAction = FiscalizeNowHandler::NONCE_ACTION . '_' . $orderId;
+        $url = wp_nonce_url(
+            add_query_arg(
+                ['action' => FiscalizeNowHandler::ACTION, 'order_id' => $orderId],
+                admin_url('admin-post.php'),
+            ),
+            FiscalizeNowHandler::NONCE_ACTION . '_' . $orderId,
+        );
 
-        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin-top:1em">';
-        echo '<input type="hidden" name="action" value="' . esc_attr($action) . '">';
-        echo '<input type="hidden" name="order_id" value="' . esc_attr((string) $orderId) . '">';
-        wp_nonce_field($nonceAction);
-        echo '<button type="submit" class="button button-primary">'
-            . esc_html(__('Fiscalize now', 'vcr-am-fiscal-receipts')) . '</button>';
-        echo '</form>';
+        printf(
+            '<p style="margin-top:1em"><a href="%s" class="button button-primary">%s</a></p>',
+            esc_url($url),
+            esc_html(__('Fiscalize now', 'vcr-am-fiscal-receipts')),
+        );
     }
 
     private function renderErrorBlock(string $message): void
@@ -372,25 +385,29 @@ class OrderMetaBox
         }
 
         if ($status === FiscalStatus::Failed || $status === FiscalStatus::ManualRequired) {
-            $this->renderRegisterRefundNowForm($refund);
+            $this->renderRegisterRefundNowButton($refund);
         }
 
         echo '</div>';
     }
 
-    private function renderRegisterRefundNowForm(WC_Order_Refund $refund): void
+    /** A link for the reason {@see self::renderFiscalizeNowButton()} gives. */
+    private function renderRegisterRefundNowButton(WC_Order_Refund $refund): void
     {
         $refundId = $refund->get_id();
-        $action = RefundFiscalizeNowHandler::ACTION;
-        $nonceAction = RefundFiscalizeNowHandler::NONCE_ACTION . '_' . $refundId;
+        $url = wp_nonce_url(
+            add_query_arg(
+                ['action' => RefundFiscalizeNowHandler::ACTION, 'refund_id' => $refundId],
+                admin_url('admin-post.php'),
+            ),
+            RefundFiscalizeNowHandler::NONCE_ACTION . '_' . $refundId,
+        );
 
-        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin-top:0.5em">';
-        echo '<input type="hidden" name="action" value="' . esc_attr($action) . '">';
-        echo '<input type="hidden" name="refund_id" value="' . esc_attr((string) $refundId) . '">';
-        wp_nonce_field($nonceAction);
-        echo '<button type="submit" class="button button-secondary">'
-            . esc_html(__('Register refund now', 'vcr-am-fiscal-receipts')) . '</button>';
-        echo '</form>';
+        printf(
+            '<p style="margin-top:0.5em"><a href="%s" class="button button-secondary">%s</a></p>',
+            esc_url($url),
+            esc_html(__('Register refund now', 'vcr-am-fiscal-receipts')),
+        );
     }
 
     private function refundStatusLabel(FiscalStatus $status): string
