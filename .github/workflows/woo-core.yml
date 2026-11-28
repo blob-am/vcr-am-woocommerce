@@ -19,7 +19,7 @@ name: WooCommerce core suites
 
 on:
   push:
-    branches: [main, ci/woo-core-suites]
+    branches: [main]
   schedule:
     - cron: '0 4 * * 1'
   workflow_dispatch:
