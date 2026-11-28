@@ -52,7 +52,12 @@ function countActions(status) {
 
 const problems = [];
 
-wp(['action-scheduler', 'run', `--group=${QUEUE_GROUP}`, '--force']);
+// `action-scheduler run --group` refuses a group nothing was ever queued in,
+// which is a real outcome here: a run whose orders never reached a paid
+// status queues nothing. So it runs only when there is something to run.
+if (countActions('pending') > 0) {
+    wp(['action-scheduler', 'run', `--group=${QUEUE_GROUP}`, '--force']);
+}
 
 const failed = countActions('failed');
 const pending = countActions('pending');
@@ -67,6 +72,25 @@ if (failed > 0) {
     console.log(wp(['eval', php]));
     problems.push(`${failed} of the plugin's queued jobs failed`);
 }
+
+// Where every order the plugin looked at ended up, and why. The numbers
+// below say whether it filed anything; this says what it decided instead.
+const outcomes = wp(['eval', `
+    $rows = [];
+    foreach (wc_get_orders(['limit' => -1, 'type' => 'shop_order', 'status' => array_keys(wc_get_order_statuses())]) as $order) {
+        $status = $order->get_meta('_vcr_fiscal_status');
+        if ($status === '') {
+            continue;
+        }
+        $key = $status . ' | ' . ($order->get_meta('_vcr_last_error') ?: '-');
+        $rows[$key] = ($rows[$key] ?? 0) + 1;
+    }
+    arsort($rows);
+    foreach ($rows as $key => $count) {
+        echo $count, ' x ', $key, "\\n";
+    }
+`]);
+console.log(`Orders by fiscal status | last error:\n${outcomes === '' ? '(none)' : outcomes}`);
 
 const debugLog = wp(['eval', 'echo is_readable(WP_CONTENT_DIR . "/debug.log") ? file_get_contents(WP_CONTENT_DIR . "/debug.log") : "";']);
 const ourLines = debugLog

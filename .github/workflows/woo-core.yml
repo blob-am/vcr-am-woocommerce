@@ -112,7 +112,7 @@ jobs:
         working-directory: plugins/woocommerce
         run: |
           pnpm wp-env:e2e run cli -- wp plugin activate vcr-am-fiscal-receipts
-          pnpm wp-env:e2e run cli -- wp eval-file wp-content/vcr-woo-core/configure-plugin.php
+          pnpm wp-env:e2e run cli -- wp eval-file wp-content/vcr-woo-core/scripts/configure-plugin.php
           pnpm wp-env:e2e run cli -- wp plugin list --status=active
 
       - name: Run the ${{ matrix.suite }} suite

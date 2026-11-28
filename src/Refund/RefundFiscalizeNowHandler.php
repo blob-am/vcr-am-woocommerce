@@ -50,7 +50,8 @@ class RefundFiscalizeNowHandler
     {
         // Order: nonce -> capability -> work. Mirrors FiscalizeNowHandler;
         // see that handler's comment for the rationale.
-        $refundIdRaw = isset($_POST['refund_id']) && is_string($_POST['refund_id']) ? sanitize_text_field(wp_unslash($_POST['refund_id'])) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the nonce names the id, so it is read first and checked on the next statement.
+        $refundIdRaw = isset($_GET['refund_id']) && is_string($_GET['refund_id']) ? sanitize_text_field(wp_unslash($_GET['refund_id'])) : '';
         $refundId = $refundIdRaw !== '' && ctype_digit($refundIdRaw)
             ? (int) $refundIdRaw
             : 0;

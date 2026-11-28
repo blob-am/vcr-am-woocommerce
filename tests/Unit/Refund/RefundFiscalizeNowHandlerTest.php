@@ -27,11 +27,11 @@ beforeEach(function (): void {
         throw new RuntimeException('wp_die:' . $code . ':' . (is_string($msg) ? $msg : ''));
     });
 
-    $_POST = [];
+    $_GET = [];
 });
 
 afterEach(function (): void {
-    $_POST = [];
+    $_GET = [];
 });
 
 function makeRefundHandler(): array
@@ -64,13 +64,13 @@ it('redirects with refund_invalid notice when refund_id is missing or non-numeri
     expect(fn () => $handler->handle())
         ->toThrow(RuntimeException::class, 'refund_invalid');
 
-    $_POST['refund_id'] = 'not-a-number';
+    $_GET['refund_id'] = 'not-a-number';
     expect(fn () => $handler->handle())
         ->toThrow(RuntimeException::class, 'refund_invalid');
 });
 
 it('redirects with refund_invalid when wc_get_order returns nothing', function (): void {
-    $_POST['refund_id'] = '999';
+    $_GET['refund_id'] = '999';
     Functions\when('wc_get_order')->justReturn(null);
 
     [$handler] = makeRefundHandler();
@@ -83,7 +83,7 @@ it('redirects with refund_invalid when the resolved order is not a WC_Order_Refu
     // Defensive: a sale id passed via leaked nonce shouldn't be retried
     // through the refund handler — distinct retry surface from the sale's
     // FiscalizeNowHandler.
-    $_POST['refund_id'] = '123';
+    $_GET['refund_id'] = '123';
     $sale = Mockery::mock(WC_Order::class);
     Functions\when('wc_get_order')->justReturn($sale);
 
@@ -94,7 +94,7 @@ it('redirects with refund_invalid when the resolved order is not a WC_Order_Refu
 });
 
 it('redirects with refund_skipped_success when refund is already Success', function (): void {
-    $_POST['refund_id'] = '123';
+    $_GET['refund_id'] = '123';
 
     $refund = Mockery::mock(WC_Order_Refund::class);
     $refund->allows('get_parent_id')->andReturn(50);
@@ -110,7 +110,7 @@ it('redirects with refund_skipped_success when refund is already Success', funct
 });
 
 it('redirects with refund_skipped_state for Pending refunds (queue still owns them)', function (): void {
-    $_POST['refund_id'] = '123';
+    $_GET['refund_id'] = '123';
 
     $refund = Mockery::mock(WC_Order_Refund::class);
     $refund->allows('get_parent_id')->andReturn(50);
@@ -126,7 +126,7 @@ it('redirects with refund_skipped_state for Pending refunds (queue still owns th
 });
 
 it('resets meta and re-enqueues a Failed refund, then redirects with refund_enqueued notice', function (): void {
-    $_POST['refund_id'] = '123';
+    $_GET['refund_id'] = '123';
 
     $refund = Mockery::mock(WC_Order_Refund::class);
     $refund->allows('get_parent_id')->andReturn(50);
@@ -144,7 +144,7 @@ it('resets meta and re-enqueues a Failed refund, then redirects with refund_enqu
 });
 
 it('resets meta and re-enqueues a ManualRequired refund', function (): void {
-    $_POST['refund_id'] = '123';
+    $_GET['refund_id'] = '123';
 
     $refund = Mockery::mock(WC_Order_Refund::class);
     $refund->allows('get_parent_id')->andReturn(50);
@@ -164,7 +164,7 @@ it('resets meta and re-enqueues a ManualRequired refund', function (): void {
 it('redirects to parent order edit screen (refunds have no standalone admin URL)', function (): void {
     // Pin the redirect target — the URL must be the PARENT's edit
     // screen, not admin.php?page=wc-orders.
-    $_POST['refund_id'] = '123';
+    $_GET['refund_id'] = '123';
 
     $refund = Mockery::mock(WC_Order_Refund::class);
     $refund->allows('get_parent_id')->andReturn(50);

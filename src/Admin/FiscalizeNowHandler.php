@@ -17,12 +17,12 @@ if (! defined('ABSPATH')) {
 /**
  * `admin-post.php` handler behind the meta box's "Fiscalize now" button.
  *
- * Synchronous form-POST flow (rather than AJAX) to match how the rest of
- * the WC admin handles single-order actions: the page fully reloads,
- * inline notices show up via the {@see OrderMetaBox::NOTICE_QUERY_PARAM}
- * query string. Simpler than an XHR + dynamic re-render pair, and the
- * action latency is dominated by the (offline) Action Scheduler enqueue,
- * not the HTTP round-trip.
+ * A nonce'd GET link rather than a form or AJAX, the way WooCommerce does
+ * single-order actions such as the orders list's Complete: the page fully
+ * reloads, and inline notices show up via the
+ * {@see OrderMetaBox::NOTICE_QUERY_PARAM} query string. It cannot be a form,
+ * because the meta box sits inside WooCommerce's order form; see
+ * OrderMetaBox::renderFiscalizeNowButton().
  *
  * Authorisation:
  *   - Requires `edit_shop_orders` capability — the same gate WC uses for
@@ -59,7 +59,8 @@ class FiscalizeNowHandler
         // (WC convention; matches `WC_Admin::handle_*` flows) so an
         // attacker who somehow bypasses the cap check can't hit
         // anything beyond a 403 from check_admin_referer's die().
-        $orderIdRaw = isset($_POST['order_id']) && is_string($_POST['order_id']) ? sanitize_text_field(wp_unslash($_POST['order_id'])) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the nonce names the id, so it is read first and checked on the next statement.
+        $orderIdRaw = isset($_GET['order_id']) && is_string($_GET['order_id']) ? sanitize_text_field(wp_unslash($_GET['order_id'])) : '';
         $orderId = $orderIdRaw !== '' && ctype_digit($orderIdRaw)
             ? (int) $orderIdRaw
             : 0;

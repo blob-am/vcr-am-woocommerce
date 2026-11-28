@@ -12,11 +12,7 @@ use Brain\Monkey\Functions;
 beforeEach(function (): void {
     Functions\when('admin_url')->alias(fn (string $path = '') => 'https://example.test/wp-admin/' . $path);
     Functions\when('add_query_arg')->alias(fn (array $args, string $url) => $url . '?' . http_build_query($args));
-    Functions\when('wp_nonce_field')->alias(function (string $action): string {
-        echo '<input type="hidden" name="_wpnonce" value="nonce-' . $action . '">';
-
-        return '';
-    });
+    Functions\when('wp_nonce_url')->alias(fn (string $url, string $action) => $url . '&_wpnonce=nonce-' . $action);
     Functions\when('sanitize_text_field')->returnArg();
     Functions\when('wc_price')->alias(fn (float $amount) => '$' . number_format($amount, 2));
 
@@ -151,7 +147,9 @@ it('renders Failed refund with error and the Register-Refund-Now button', functi
         ->toContain('Failed (retries exhausted)')
         ->toContain('Gave up after 6 attempts')
         ->toContain('Register refund now')
-        ->toContain('value="' . RefundFiscalizeNowHandler::ACTION . '"');
+        ->toContain('action=' . RefundFiscalizeNowHandler::ACTION)
+        ->toContain('_wpnonce=nonce-' . RefundFiscalizeNowHandler::NONCE_ACTION . '_')
+        ->not->toContain('<form');
 });
 
 it('renders ManualRequired refund with admin guidance and the retry button', function (): void {

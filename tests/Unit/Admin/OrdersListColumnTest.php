@@ -100,7 +100,8 @@ it('renderHposCell renders a placeholder for never-enqueued orders', function ()
     $html = captureColumnOutput(fn () => (new OrdersListColumn($meta))->renderHposCell(OrdersListColumn::COLUMN_KEY, $order));
 
     expect($html)
-        ->toContain('order-status')
+        ->toContain('class="vcr-fiscal-status"')
+        ->not->toContain('order-status')
         ->toContain('—');
 });
 
@@ -113,7 +114,8 @@ it('renderHposCell renders a "Registered" badge for Success orders', function ()
 
     expect($html)
         ->toContain('Registered')
-        ->toContain('order-status');
+        ->toContain('class="vcr-fiscal-status"')
+        ->not->toContain('order-status');
 });
 
 it('renderHposCell renders distinct labels for each status', function (): void {

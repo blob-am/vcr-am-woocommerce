@@ -3,11 +3,13 @@
 /**
  * Connects the plugin to the mock VCR before WooCommerce's own suites run.
  *
- * Run once with `wp eval-file`, after activation. No strict_types
- * declaration: eval-file runs the file through eval(), where one is fatal. An unconnected plugin
+ * Run once with `wp eval-file`, after activation. An unconnected plugin
  * files nothing, so without this the run would only prove that the plugin
  * loads; connected, every order WooCommerce's tests pay for goes through
  * the queue and out to the mock.
+ *
+ * No strict_types declaration: eval-file runs the file through eval(),
+ * where one is fatal.
  *
  * Unlike tests/E2E/mu-plugins/vcr-e2e-bootstrap.php this writes once and
  * leaves the store's own settings alone: WooCommerce's specs change the
