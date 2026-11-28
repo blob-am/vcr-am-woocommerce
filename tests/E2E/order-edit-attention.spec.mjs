@@ -20,17 +20,25 @@ import { evalFile, readVcrMeta, resetFiscalMeta, wpCli } from './helpers/wp-cli.
 test.describe('Order edit screen with a receipt that needs attention', () => {
     let orderId;
 
+    const clearFiscalizeQueue = () => wpCli([
+        'db', 'query',
+        "DELETE FROM wp_actionscheduler_actions WHERE hook = 'vcr_fiscalize_order'",
+    ]);
+
     test.beforeEach(async () => {
         await resetMockLog();
         await resetMockPlan();
         await resetFiscalMeta();
-        await wpCli([
-            'db', 'query',
-            "DELETE FROM wp_actionscheduler_actions WHERE hook = 'vcr_fiscalize_order'",
-        ]);
+        await clearFiscalizeQueue();
 
         orderId = await evalFile('create-paid-order.php');
         expect(orderId).toMatch(/^\d+$/);
+
+        // Paying the order queued it. An order that needs attention has
+        // nothing queued, and a queued action left here gets run by the
+        // async runner on the next admin page load, moving the status off
+        // manual_required before the spec looks at the screen.
+        await clearFiscalizeQueue();
 
         await wpCli([
             'eval',
@@ -66,7 +74,18 @@ test.describe('Order edit screen with a receipt that needs attention', () => {
         await page.getByRole('link', { name: 'Fiscalize now' }).click();
 
         await expect(page).toHaveURL(/vcr_notice=fiscalize_enqueued/);
+
+        // The retry starts a new round: a fresh idempotency revision and a
+        // new action. The action may already have run by now (the redirect
+        // loads an admin page, which kicks the async runner), so it is
+        // counted whatever its status, and the status meta is not asserted.
         const meta = await readVcrMeta(orderId);
-        expect(meta._vcr_fiscal_status).toBe('pending');
+        expect(meta._vcr_idempotency_revision).toBe('1');
+
+        const queued = await wpCli([
+            'db', 'query', '--skip-column-names',
+            `SELECT COUNT(*) FROM wp_actionscheduler_actions WHERE hook = 'vcr_fiscalize_order' AND args = '[${orderId}]'`,
+        ]);
+        expect(queued.trim()).toBe('1');
     });
 });
